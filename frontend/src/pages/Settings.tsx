@@ -77,6 +77,12 @@ export default function Settings() {
   // Order Notifications
   const [notificationPhone, setNotificationPhone] = useState("");
 
+  // Salesperson Contact Details
+  const [salesContacts, setSalesContacts] = useState<{ name: string; phone: string }[]>([
+    { name: "Safran", phone: "0788511154" },
+    { name: "Althaaf", phone: "0772003050" },
+  ]);
+
   // Order Follow-up Message
   const [orderFollowupMessage, setOrderFollowupMessage] = useState("");
   const [orderFollowupEnabled, setOrderFollowupEnabled] = useState(false);
@@ -172,6 +178,18 @@ export default function Settings() {
           case "order_notifications":
             setNotificationPhone((setting.value as any)?.phone || "");
             break;
+          case "sales_contacts": {
+            const sVal = setting.value as any;
+            if (Array.isArray(sVal?.contacts) && sVal.contacts.length > 0) {
+              setSalesContacts(
+                sVal.contacts.map((c: any) => ({
+                  name: c?.name || "",
+                  phone: c?.phone || "",
+                }))
+              );
+            }
+            break;
+          }
           case "delivery_settings":
             setFreeDeliveryThreshold((setting.value as any)?.free_delivery_threshold || 0);
             break;
@@ -570,6 +588,16 @@ export default function Settings() {
     }
     setNotificationPhone(cleanPhone);
     saveSettings("order_notifications", { phone: cleanPhone });
+  };
+
+  const handleSaveSalesContacts = () => {
+    const validContacts = salesContacts
+      .map(c => ({ name: c.name.trim(), phone: c.phone.trim() }))
+      .filter(c => c.name || c.phone);
+    setSalesContacts(
+      validContacts.length > 0 ? validContacts : [{ name: "", phone: "" }]
+    );
+    saveSettings("sales_contacts", { contacts: validContacts });
   };
 
   const handleSaveOrderFollowup = () => {
@@ -1231,6 +1259,83 @@ export default function Settings() {
                     <Save className="mr-2 h-4 w-4" />
                   )}
                   Save Notifications
+                </Button>
+              </CardContent>
+            </Card>
+
+            {/* Salesperson Contact Details */}
+            <Card>
+              <CardHeader>
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  <div>
+                    <CardTitle className="flex items-center gap-2">
+                      <Smartphone className="h-5 w-5" />
+                      Salesperson Contact Details
+                    </CardTitle>
+                    <CardDescription>
+                      Shared by the AI bot when a customer asks for a discount or an unlisted service
+                    </CardDescription>
+                  </div>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={() => setSalesContacts(prev => [...prev, { name: "", phone: "" }])}
+                  >
+                    <Plus className="mr-2 h-4 w-4" />
+                    Add Salesperson
+                  </Button>
+                </div>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <div className="space-y-3">
+                  {salesContacts.map((contact, idx) => (
+                    <div key={idx} className="grid gap-3 grid-cols-1 sm:grid-cols-[1fr_1fr_auto] items-end border rounded-lg p-3">
+                      <div className="space-y-1.5">
+                        <Label>Salesperson Name</Label>
+                        <Input
+                          value={contact.name}
+                          onChange={(e) => {
+                            const updated = [...salesContacts];
+                            updated[idx] = { ...updated[idx], name: e.target.value };
+                            setSalesContacts(updated);
+                          }}
+                          placeholder="e.g., Safran"
+                        />
+                      </div>
+                      <div className="space-y-1.5">
+                        <Label>Phone / WhatsApp Number</Label>
+                        <Input
+                          value={contact.phone}
+                          onChange={(e) => {
+                            const updated = [...salesContacts];
+                            updated[idx] = { ...updated[idx], phone: e.target.value };
+                            setSalesContacts(updated);
+                          }}
+                          placeholder="e.g., 0788511154"
+                        />
+                      </div>
+                      {salesContacts.length > 1 && (
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="icon"
+                          className="text-destructive hover:text-destructive"
+                          onClick={() => setSalesContacts(prev => prev.filter((_, i) => i !== idx))}
+                        >
+                          <Trash2 className="h-4 w-4" />
+                        </Button>
+                      )}
+                    </div>
+                  ))}
+                </div>
+                <Button onClick={handleSaveSalesContacts} disabled={saving}>
+                  {saving ? (
+                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                  ) : (
+                    <Save className="mr-2 h-4 w-4" />
+                  )}
+                  Save Sales Contacts
                 </Button>
               </CardContent>
             </Card>
