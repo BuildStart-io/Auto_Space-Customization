@@ -112,7 +112,7 @@ serve(async (req) => {
       db: { schema: "AutoSpace" },
     });
 
-    const { message, phoneNumber, conversationHistory, userId, sessionApiKey, senderName } = await req.json();
+    const { message, phoneNumber, conversationHistory, userId, sessionApiKey, senderName, adContext } = await req.json();
 
     console.log(`Processing AI chat for ${phoneNumber} (user: ${userId}): ${message}`);
 
@@ -448,7 +448,19 @@ FAQ TRACKING:
 - Each FAQ below has an ID in [FAQ_ID:xxx] format.
 - If your response uses information from any FAQ to answer the customer, include a <USED_FAQS>id1,id2</USED_FAQS> tag at the END of your response listing the FAQ IDs you referenced. Only include IDs of FAQs you actually used.
 
-PRODUCT & SERVICE CATALOG:
+${adContext && (adContext.title || adContext.body) ? `FACEBOOK / INSTAGRAM AD CONTEXT (CUSTOMER CLICKED THIS AD TO MESSAGE YOU):
+- Ad Title: ${adContext.title || "N/A"}
+- Ad Caption / Content:
+${adContext.body || "N/A"}
+
+CRITICAL AD RESPONSE INSTRUCTIONS:
+- The customer just arrived from this Facebook/Instagram ad (they may only say "Hello! Can I get more info on this?" or "Price"). Do NOT reply with a generic "Welcome! How can I help you?" message.
+- Immediately identify what this ad is about from the Ad Caption above:
+  1. If the ad is about a product/service that IS in the PRODUCT & SERVICE CATALOG below: immediately share that exact product's details, official catalog price(s)/variations, and attach its photos using <PRODUCT_MEDIA>PRODUCT_ID</PRODUCT_MEDIA> (if Photos: AVAILABLE), then ask for their vehicle details (Make, Model, Year) and convenient date/time to visit the workshop.
+  2. If the ad is about a vehicle product/service that is NOT currently listed in the active PRODUCT & SERVICE CATALOG below: acknowledge the specific product/service from the ad, inform them that our sales team handles exact pricing and custom availability for it, and provide our salesperson contact details directly (${salesContactsList || "Safran: 0788511154 | Althaaf: 0772003050"}).
+  3. If the ad is a JOB VACANCY / HIRING ad (e.g., asking applicants to send a CV): do NOT try to sell car modifications. Politely acknowledge their interest in the job vacancy and direct them to send their CV / details as stated in the ad caption.
+
+` : ""}PRODUCT & SERVICE CATALOG:
 ${productCatalog || "No services/products configured"}
 
 FREQUENTLY ASKED QUESTIONS:

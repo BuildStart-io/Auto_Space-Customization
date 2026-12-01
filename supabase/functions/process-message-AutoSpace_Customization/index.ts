@@ -269,6 +269,34 @@ async function processMessage(
   }
 
   // 4. Check if first message (for welcome message flow)
+  // Extract Facebook / Instagram Click-to-WhatsApp Ad context if present in WAHA payload
+  const msgPayload = body?.payload?._data?.message || {};
+  const adReply =
+    msgPayload?.extendedTextMessage?.contextInfo?.externalAdReply ||
+    msgPayload?.imageMessage?.contextInfo?.externalAdReply ||
+    msgPayload?.videoMessage?.contextInfo?.externalAdReply ||
+    body?.payload?._data?.contextInfo?.externalAdReply ||
+    null;
+
+  const isFacebookAd = Boolean(
+    adReply &&
+    (adReply.sourceType === "ad" ||
+      adReply.sourceApp === "facebook" ||
+      adReply.sourceApp === "instagram" ||
+      adReply.ctwaClid ||
+      adReply.body ||
+      adReply.title)
+  );
+
+  const adContext = isFacebookAd
+    ? {
+        title: String(adReply.title || "").trim(),
+        body: String(adReply.body || "").trim(),
+        sourceApp: String(adReply.sourceApp || "facebook").trim(),
+        sourceUrl: String(adReply.sourceUrl || adReply.mediaUrl || "").trim(),
+      }
+    : null;
+
   const { count: convoCount } = await supabase
     .from("conversations")
     .select("id", { count: "exact", head: true })
@@ -278,8 +306,12 @@ async function processMessage(
   const isFirstMessage = (convoCount || 0) <= 1;
 
   if (isFirstMessage) {
-    const sent = await handleWelcomeMessage(supabase, supabaseUrl, supabaseServiceKey, userId, phoneNumber, messageText, sessionApiKey, corrId, timings, mark);
-    if (sent) return;
+    if (isFacebookAd) {
+      console.log(`[${corrId}] Facebook/Instagram Ad detected ("${adContext?.title || "Ad"}"), skipping welcome message and routing directly to AI with ad context`);
+    } else {
+      const sent = await handleWelcomeMessage(supabase, supabaseUrl, supabaseServiceKey, userId, phoneNumber, messageText, sessionApiKey, corrId, timings, mark);
+      if (sent) return;
+    }
   }
 
   // 5. Get conversation history
@@ -314,6 +346,7 @@ async function processMessage(
         conversationHistory: conversationHistory?.reverse() || [],
         userId,
         sessionApiKey,
+        adContext,
       }),
       signal: controller.signal,
     });
